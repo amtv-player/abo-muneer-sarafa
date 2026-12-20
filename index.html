@@ -195,17 +195,62 @@ function when(iso) {
 
 function setStatus(t) { $('status').textContent = t; }
 
+function parseSyriato(j) {
+  const m = j && j.market;
+  if (!m || !m.length) return null;
+  let usd = null, tryv = null, eur = null, date = '';
+  for (const r of m) {
+    const b = parseFloat(r.buy), sl = parseFloat(r.sell);
+    if (!(b > 0)) continue;
+    if (r.base === 'USD') { usd = {b, s: sl > 0 ? sl : b}; if ((r.date || '') > date) date = r.date || ''; }
+    if (r.base === 'TRY') tryv = {b, s: sl > 0 ? sl : b};
+    if (r.base === 'EUR') eur = {b, s: sl > 0 ? sl : b};
+  }
+  if (!usd) return null;
+  const usdSyp = (usd.b + usd.s) / 2;
+  const out = {
+    source: 'syriato.com', source_url: 'https://syriato.com/', kind: 'market',
+    at: date ? date + 'T12:00:00+03:00' : new Date().toISOString(),
+    usdBuy: usd.b, usdSell: usd.s, usdSyp,
+    usdTry: tryv ? usdSyp / ((tryv.b + tryv.s) / 2) : 0,
+    usdEur: eur ? usdSyp / ((eur.b + eur.s) / 2) : 0
+  };
+  return out;
+}
+
+function keepGold(j) {
+  // gold is published by the snapshot only; carry it over with its own date
+  if (!j.gold21Buy && R && R.gold21Buy) {
+    j.gold21Buy = R.gold21Buy; j.gold21Sell = R.gold21Sell;
+    j.gold24Buy = R.gold24Buy; j.gold24Sell = R.gold24Sell; j.goldAt = R.goldAt;
+  }
+  return j;
+}
+
 async function load(force) {
   setStatus('عم يحدّث...');
+  let best = null;
+  // 1) published snapshot committed to the repo (sp-today.com market rates)
   try {
     const res = await fetch('rates.json?t=' + Date.now(), {cache: 'no-store'});
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const j = await res.json();
-    if (!j.usdSyp) throw new Error('bad data');
-    R = j;
-    localStorage.setItem(LS, JSON.stringify(j));
-    setStatus('آخر تحديث ' + when(j.at));
-  } catch (e) {
+    if (res.ok) {
+      const j = await res.json();
+      if (j.usdSyp) best = j;
+    }
+  } catch (e) {}
+  // 2) live published API (CORS enabled), used when it is newer than the snapshot
+  try {
+    const res = await fetch('https://syriato.com/api/v1/latest-rates', {cache: 'no-store'});
+    if (res.ok) {
+      const s = parseSyriato(await res.json());
+      if (s && s.usdSyp && (!best || new Date(s.at) > new Date(best.at))) best = s;
+    }
+  } catch (e) {}
+  if (best) {
+    R = keepGold(best);
+    localStorage.setItem(LS, JSON.stringify(R));
+    setStatus('آخر تحديث ' + when(R.at));
+  } else {
     const cached = localStorage.getItem(LS);
     if (cached) { try { R = JSON.parse(cached); } catch (_) {} }
     setStatus(R ? 'بدون إنترنت — آخر سعر محفوظ: ' + when(R.at) : 'ما في سعر محفوظ');
