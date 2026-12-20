@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>أبو منير للصرافة</title>
+<meta name="theme-color" content="#0F766E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="أبو منير للصرافة">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--teal:#0F766E;--dark:#0B5F58;--bg:#F3F5F9;--card:#fff;--text:#0F172A;--muted:#64748B;--gold:#B45309}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--text)}
+body{font-family:'Noto Sans Arabic',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;padding:calc(14px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom))}
+.wrap{max-width:520px;margin:0 auto}
+.head{background:linear-gradient(135deg,var(--teal),var(--dark));border-radius:22px;padding:16px 18px;color:#fff;box-shadow:0 6px 20px rgba(15,118,110,.22);margin-bottom:12px}
+.headrow{display:flex;align-items:center;gap:10px}
+.headrow h1{font-size:23px;font-weight:700;flex:1}
+.btn-refresh{background:rgba(255,255,255,.2);border:0;color:#fff;font:inherit;font-size:14px;font-weight:700;border-radius:14px;padding:8px 14px;cursor:pointer}
+.status{font-size:12.5px;opacity:.92;margin-top:6px}
+.card{background:var(--card);border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px rgba(15,23,42,.08)}
+.lbl{font-size:13px;color:var(--muted)}
+input.amount{width:100%;border:0;outline:0;background:transparent;font:inherit;font-size:40px;font-weight:700;text-align:center;color:var(--text);padding:8px 0;font-variant-numeric:tabular-nums}
+input.amount::placeholder{color:#C3CCD9}
+.pills{display:flex;gap:6px;margin-top:8px}
+.pill{flex:1;border:0;font:inherit;font-size:15px;font-weight:700;padding:12px 0;border-radius:14px;background:#EDF1F6;color:#334155;cursor:pointer}
+.pill.on{background:var(--teal);color:#fff}
+.hero{background:linear-gradient(135deg,#12857B,var(--dark));border-radius:20px;padding:16px 18px;color:#fff;margin-bottom:12px;box-shadow:0 6px 18px rgba(11,95,88,.2)}
+.hero .l{font-size:13px;opacity:.85}
+.hero .v{font-size:40px;font-weight:700;padding:2px 0;font-variant-numeric:tabular-nums;word-break:break-all}
+.hero .o{font-size:15px;font-weight:700;opacity:.9;font-variant-numeric:tabular-nums}
+.mini{display:flex;gap:8px;margin-bottom:12px}
+.mini .c{flex:1;background:var(--card);border-radius:16px;padding:12px 8px;text-align:center;box-shadow:0 1px 4px rgba(15,23,42,.08)}
+.mini .l{font-size:11.5px;color:var(--muted)}
+.mini .v{font-size:18px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.ghead{display:flex;align-items:baseline;gap:8px}
+.ghead .t{flex:1;font-size:14px;font-weight:700;color:var(--muted)}
+.ghead .d{font-size:11px;color:var(--muted)}
+.gold{font-size:16px;font-weight:700;line-height:1.75;margin-top:8px;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:11.5px;color:var(--muted);font-weight:700;text-align:left;padding:10px 6px 6px}
+td{font-size:13.5px;padding:9px 6px;font-weight:700;text-align:left}
+td:first-child{color:var(--muted);font-weight:400}
+tbody tr:nth-child(even){background:#F7F9FC}
+.edit-btn{width:100%;border:0;font:inherit;font-size:15px;font-weight:700;color:var(--teal);background:rgba(15,118,110,.1);border-radius:16px;padding:15px 0;cursor:pointer}
+.panel{display:none;margin-top:10px}
+.panel.open{display:block}
+.field{margin-top:10px}
+.field label{font-size:12.5px;color:var(--muted);display:block;margin-bottom:4px}
+.field input{width:100%;font:inherit;font-size:20px;font-weight:700;padding:10px 12px;border-radius:12px;border:1px solid #DDE4EC;background:#FBFCFE}
+.row{display:flex;gap:8px;margin-top:12px}
+.row button{flex:1;font:inherit;font-size:14.5px;font-weight:700;padding:13px 0;border-radius:13px;border:0;cursor:pointer}
+.save{background:var(--teal);color:#fff}
+.reset{background:#EDF1F6;color:#334155}
+.note{font-size:11.5px;color:var(--muted);line-height:1.8;margin-top:8px}
+.manual{color:var(--gold);font-size:12px;font-weight:700;text-align:center;margin-top:10px}
+.src{text-align:center;font-size:11.5px;color:var(--muted);line-height:1.7;margin-top:10px}
+.toast{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));right:50%;transform:translateX(50%);background:#0F172A;color:#fff;font-size:13px;padding:11px 18px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:.95}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div class="headrow"><h1>أبو منير للصرافة</h1><button class="btn-refresh" id="refresh">تحديث</button></div>
+    <div class="status" id="status">عم يجيب السعر...</div>
+  </div>
+
+  <div class="card">
+    <div class="lbl">المبلغ</div>
+    <input class="amount" id="amount" inputmode="decimal" placeholder="0" autocomplete="off">
+    <div class="pills" id="pills">
+      <button class="pill on" data-cur="TRY">تركي</button>
+      <button class="pill" data-cur="USD">دولار</button>
+      <button class="pill" data-cur="EUR">يورو</button>
+      <button class="pill" data-cur="SYP">سوري</button>
+    </div>
+  </div>
+
+  <div class="hero">
+    <div class="l">بالليرة السورية الجديدة</div>
+    <div class="v" id="vSyp">0</div>
+    <div class="o" id="vOld">بالسوري القديم: 0</div>
+  </div>
+
+  <div class="mini">
+    <div class="c"><div class="l">ليرة تركي</div><div class="v" id="vTry">0</div></div>
+    <div class="c"><div class="l">دولار</div><div class="v" id="vUsd">0</div></div>
+    <div class="c"><div class="l">يورو</div><div class="v" id="vEur">0</div></div>
+  </div>
+
+  <div class="card">
+    <div class="ghead"><div class="t">الذهب — سعر الغرام</div><div class="d" id="goldAt"></div></div>
+    <div class="gold" id="gold">—</div>
+  </div>
+
+  <div class="card">
+    <div style="font-size:15px;font-weight:700">المبالغ الشائعة</div>
+    <div class="lbl">بالليرة السورية الجديدة</div>
+    <table>
+      <thead><tr><th>المبلغ</th><th>تركي</th><th>دولار</th><th>يورو</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <button class="edit-btn" id="editBtn">تعديل السعر بيدي</button>
+    <div class="panel" id="panel">
+      <div class="field"><label>سعر الدولار بالليرة السورية الجديدة</label><input id="mSyp" inputmode="decimal"></div>
+      <div class="field"><label>سعر الدولار بالليرة التركية</label><input id="mTry" inputmode="decimal"></div>
+      <div class="field"><label>سعر الدولار باليورو</label><input id="mEur" inputmode="decimal"></div>
+      <div class="row"><button class="save" id="saveBtn">حفظ سعري</button><button class="reset" id="resetBtn">رجوع للتحديث التلقائي</button></div>
+      <div class="note">إذا حطيت سعرك، بضل ثابت وما بينعاد فوقه من حالو. رجّع للتحديث التلقائي بالزر.</div>
+    </div>
+    <div class="manual" id="manual"></div>
+  </div>
+
+  <div class="src" id="src"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const LS = 'ams-rates-v1', LSM = 'ams-manual-v1', LSC = 'ams-cur', LSA = 'ams-amount';
+let R = null;           // last published snapshot
+let manual = {};        // {syp,try,eur} user overrides
+let cur = localStorage.getItem(LSC) || 'TRY';
+
+const $ = id => document.getElementById(id);
+const fmt = (v, d) => {
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v);
+  const dec = d !== undefined ? d : (a >= 1000 ? 0 : a >= 100 ? 1 : a >= 1 ? 2 : 4);
+  return new Intl.NumberFormat('en-US', {maximumFractionDigits: dec}).format(v);
+};
+const num = s => { const t = String(s||'').replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[۰-۹]/g,'').replace(/[,\s]/g,'').replace('٫','.'); const v = parseFloat(t); return isFinite(v) ? v : 0; };
+
+function rates() {
+  const base = R || {};
+  const usdSyp = manual.syp || base.usdSyp || 0;
+  const usdTry = manual.try || base.usdTry || 0;
+  const usdEur = manual.eur || base.usdEur || 0;
+  return {usdSyp, usdTry, usdEur};
+}
+
+function convert(a) {
+  const {usdSyp, usdTry, usdEur} = rates();
+  const syp = cur === 'SYP' ? a : cur === 'USD' ? a * usdSyp : cur === 'EUR' ? (usdEur ? a * usdSyp / usdEur : 0) : (usdTry ? a * usdSyp / usdTry : 0);
+  const tryv = cur === 'TRY' ? a : cur === 'USD' ? a * usdTry : cur === 'EUR' ? (usdEur ? a * usdTry / usdEur : 0) : (usdSyp ? a / usdSyp * usdTry : 0);
+  const usdv = cur === 'USD' ? a : cur === 'TRY' ? (usdTry ? a / usdTry : 0) : cur === 'EUR' ? (usdEur ? a / usdEur : 0) : (usdSyp ? a / usdSyp : 0);
+  const eurv = cur === 'EUR' ? a : cur === 'USD' ? a * usdEur : cur === 'TRY' ? (usdTry ? a / usdTry * usdEur : 0) : (usdSyp ? a / usdSyp * usdEur : 0);
+  return {syp, tryv, usdv, eurv};
+}
+
+function render() {
+  const a = num($('amount').value);
+  const r = convert(a);
+  $('vSyp').textContent = fmt(r.syp);
+  $('vOld').textContent = 'بالسوري القديم: ' + fmt(r.syp * 100, 0);
+  $('vTry').textContent = fmt(r.tryv);
+  $('vUsd').textContent = fmt(r.usdv);
+  $('vEur').textContent = fmt(r.eurv);
+
+  const {usdSyp, usdTry, usdEur} = rates();
+  const rows = [1, 5, 10, 25, 50, 100, 200, 500, 1000];
+  $('tbody').innerHTML = rows.map(n => {
+    const s1 = usdTry ? n * usdSyp / usdTry : 0;
+    const s2 = n * usdSyp;
+    const s3 = usdEur ? n * usdSyp / usdEur : 0;
+    return `<tr><td>${fmt(n,0)}</td><td>${fmt(s1)}</td><td>${fmt(s2)}</td><td>${fmt(s3)}</td></tr>`;
+  }).join('');
+
+  if (R && R.gold21Buy) {
+    $('gold').innerHTML = `عيار ٢١:&nbsp; ${fmt(R.gold21Buy,0)} شراء · ${fmt(R.gold21Sell,0)} مبيع<br>عيار ٢٤:&nbsp; ${fmt(R.gold24Buy,0)} شراء · ${fmt(R.gold24Sell,0)} مبيع`;
+    $('goldAt').textContent = R.goldAt ? 'آخر تحديث ' + when(R.goldAt) : '';
+  } else {
+    $('gold').textContent = 'ما في سعر ذهب محفوظ';
+  }
+
+  const hasManual = !!(manual.syp || manual.try || manual.eur);
+  $('manual').textContent = hasManual ? 'فيه سعر معدّل بإيدك — التحديث التلقائي ما بيغيّره' : '';
+  $('src').innerHTML = R ? `المصدر: ${R.source}<br>سعر السوق · آخر تحديث ${when(R.at)}` : 'ما في سعر بعد';
+}
+
+function when(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d)) return '';
+  return d.toLocaleString('ar-SY', {day:'numeric', month:'numeric', hour:'numeric', minute:'2-digit', timeZone:'Asia/Damascus'});
+}
+
+function setStatus(t) { $('status').textContent = t; }
+
+async function load(force) {
+  setStatus('عم يحدّث...');
+  try {
+    const res = await fetch('rates.json?t=' + Date.now(), {cache: 'no-store'});
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const j = await res.json();
+    if (!j.usdSyp) throw new Error('bad data');
+    R = j;
+    localStorage.setItem(LS, JSON.stringify(j));
+    setStatus('آخر تحديث ' + when(j.at));
+  } catch (e) {
+    const cached = localStorage.getItem(LS);
+    if (cached) { try { R = JSON.parse(cached); } catch (_) {} }
+    setStatus(R ? 'بدون إنترنت — آخر سعر محفوظ: ' + when(R.at) : 'ما في سعر محفوظ');
+    if (force) toast('ما قدر يجيب سعر جديد — عم يعرض آخر سعر محفوظ');
+  }
+  render();
+}
+
+function toast(t) {
+  const el = $('toast'); el.textContent = t; el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+// interactions
+$('amount').addEventListener('input', () => { localStorage.setItem(LSA, $('amount').value); render(); });
+$('pills').addEventListener('click', e => {
+  const b = e.target.closest('.pill'); if (!b) return;
+  cur = b.dataset.cur; localStorage.setItem(LSC, cur);
+  document.querySelectorAll('.pill').forEach(p => p.classList.toggle('on', p.dataset.cur === cur));
+  render();
+});
+$('refresh').addEventListener('click', () => load(true));
+$('editBtn').addEventListener('click', () => $('panel').classList.toggle('open'));
+$('saveBtn').addEventListener('click', () => {
+  const {usdSyp, usdTry, usdEur} = rates();
+  const vS = num($('mSyp').value), vT = num($('mTry').value), vE = num($('mEur').value);
+  manual = {};
+  if (Math.abs(vS - (R ? R.usdSyp : usdSyp)) > 0.0001) manual.syp = vS;
+  if (Math.abs(vT - (R ? R.usdTry : usdTry)) > 0.0001) manual.try = vT;
+  if (Math.abs(vE - (R ? R.usdEur : usdEur)) > 0.0001) manual.eur = vE;
+  localStorage.setItem(LSM, JSON.stringify(manual));
+  $('panel').classList.remove('open');
+  render(); toast('انحفظ سعرك');
+});
+$('resetBtn').addEventListener('click', () => {
+  manual = {}; localStorage.removeItem(LSM);
+  $('panel').classList.remove('open');
+  render(); load(true);
+});
+
+function fillManual() {
+  const r = rates();
+  $('mSyp').value = r.usdSyp ? r.usdSyp.toFixed(2) : '';
+  $('mTry').value = r.usdTry ? r.usdTry.toFixed(2) : '';
+  $('mEur').value = r.usdEur ? r.usdEur.toFixed(4) : '';
+}
+
+// boot
+(function boot() {
+  try { manual = JSON.parse(localStorage.getItem(LSM) || '{}') || {}; } catch (_) { manual = {}; }
+  const cached = localStorage.getItem(LS);
+  if (cached) { try { R = JSON.parse(cached); } catch (_) {} }
+  const savedAmount = localStorage.getItem(LSA);
+  $('amount').value = savedAmount !== null ? savedAmount : '100';
+  document.querySelectorAll('.pill').forEach(p => p.classList.toggle('on', p.dataset.cur === cur));
+  if (R) setStatus('آخر تحديث ' + when(R.at));
+  render();
+  fillManual();
+  load(false);
+  setInterval(() => load(false), 15 * 60 * 1000);
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>

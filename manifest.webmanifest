@@ -1,0 +1,17 @@
+{
+  "name": "أبو منير للصرافة",
+  "short_name": "أبو منير للصرافة",
+  "description": "تحويل فوري بين الليرة التركية والدولار واليورو والليرة السورية الجديدة والقديمة",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F3F5F9",
+  "theme_color": "#0F766E",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
