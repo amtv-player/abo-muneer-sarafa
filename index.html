@@ -18,6 +18,7 @@
 html,body{background:var(--bg);color:var(--text)}
 body{font-family:'Noto Sans Arabic',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;padding:calc(14px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom))}
 .wrap{max-width:520px;margin:0 auto}
+.banner{background:#FEF3C7;color:#7C4A03;font-size:12.5px;font-weight:700;border-radius:14px;padding:10px 14px;margin-bottom:10px;text-align:center}
 .head{background:linear-gradient(135deg,var(--teal),var(--dark));border-radius:22px;padding:16px 18px;color:#fff;box-shadow:0 6px 20px rgba(15,118,110,.22);margin-bottom:12px}
 .headrow{display:flex;align-items:center;gap:10px}
 .headrow h1{font-size:23px;font-weight:700;flex:1}
@@ -30,6 +31,7 @@ input.amount::placeholder{color:#C3CCD9}
 .pills{display:flex;gap:6px;margin-top:8px}
 .pill{flex:1;border:0;font:inherit;font-size:15px;font-weight:700;padding:12px 0;border-radius:14px;background:#EDF1F6;color:#334155;cursor:pointer}
 .pill.on{background:var(--teal);color:#fff}
+.swap{width:100%;border:0;font:inherit;font-size:16px;font-weight:700;color:var(--teal);background:rgba(15,118,110,.1);border-radius:14px;padding:13px 0;margin-bottom:12px;cursor:pointer}
 .hero{background:linear-gradient(135deg,#12857B,var(--dark));border-radius:20px;padding:16px 18px;color:#fff;margin-bottom:12px;box-shadow:0 6px 18px rgba(11,95,88,.2)}
 .hero .l{font-size:13px;opacity:.85}
 .hero .v{font-size:40px;font-weight:700;padding:2px 0;font-variant-numeric:tabular-nums;word-break:break-all}
@@ -41,7 +43,7 @@ input.amount::placeholder{color:#C3CCD9}
 .ghead{display:flex;align-items:baseline;gap:8px}
 .ghead .t{flex:1;font-size:14px;font-weight:700;color:var(--muted)}
 .ghead .d{font-size:11px;color:var(--muted)}
-.gold{font-size:16px;font-weight:700;line-height:1.75;margin-top:8px;font-variant-numeric:tabular-nums}
+.gold{font-size:14.5px;font-weight:700;line-height:1.75;margin-top:8px;font-variant-numeric:tabular-nums}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th{font-size:11.5px;color:var(--muted);font-weight:700;text-align:left;padding:10px 6px 6px}
 td{font-size:13.5px;padding:9px 6px;font-weight:700;text-align:left}
@@ -66,6 +68,7 @@ tbody tr:nth-child(even){background:#F7F9FC}
 </head>
 <body>
 <div class="wrap">
+  <div class="banner" id="banner" style="display:none"></div>
   <div class="head">
     <div class="headrow"><h1>أبو منير للصرافة</h1><button class="btn-refresh" id="refresh">تحديث</button></div>
     <div class="status" id="status">عم يجيب السعر...</div>
@@ -82,16 +85,17 @@ tbody tr:nth-child(even){background:#F7F9FC}
     </div>
   </div>
 
+  <button class="swap" id="swapBtn">⇅&nbsp; اقلب الاتجاه</button>
+
   <div class="hero">
-    <div class="l">بالليرة السورية الجديدة</div>
+    <div class="l" id="heroLabel">بالليرة السورية الجديدة</div>
     <div class="v" id="vSyp">0</div>
     <div class="o" id="vOld">بالسوري القديم: 0</div>
   </div>
 
   <div class="mini">
-    <div class="c"><div class="l">ليرة تركي</div><div class="v" id="vTry">0</div></div>
-    <div class="c"><div class="l">دولار</div><div class="v" id="vUsd">0</div></div>
-    <div class="c"><div class="l">يورو</div><div class="v" id="vEur">0</div></div>
+    <div class="c"><div class="l" id="m1l">ليرة تركي</div><div class="v" id="m1v">0</div></div>
+    <div class="c"><div class="l" id="m2l">دولار</div><div class="v" id="m2v">0</div></div>
   </div>
 
   <div class="card">
@@ -126,7 +130,8 @@ tbody tr:nth-child(even){background:#F7F9FC}
 
 <script>
 const LS = 'ams-rates-v1', LSM = 'ams-manual-v1', LSC = 'ams-cur', LSA = 'ams-amount';
-let R = null;           // last published snapshot
+const FALLBACK = {"source": "الليرة اليوم (sp-today.com)", "source_url": "https://sp-today.com/", "kind": "market", "fetched": "2026-12-20T23:43:00+00:00", "usdBuy": 148.5, "usdSell": 150.0, "at": "2026-12-21T00:11:34+03:00", "eurBuy": 161.5, "eurSell": 164.5, "tryBuy": 2.91, "trySell": 2.96, "usdSyp": 149.25, "usdTry": 50.8518, "usdEur": 0.9156, "gold24Buy": 17600, "gold24Sell": 17900, "gold21Buy": 15300, "gold21Sell": 15600, "goldAt": "2026-12-21T00:12:19+03:00"};   // bundled snapshot: the page still works with no network
+let R = FALLBACK;       // last published snapshot
 let manual = {};        // {syp,try,eur} user overrides
 let cur = localStorage.getItem(LSC) || 'TRY';
 
@@ -159,13 +164,23 @@ function convert(a) {
 function render() {
   const a = num($('amount').value);
   const r = convert(a);
-  $('vSyp').textContent = fmt(r.syp);
-  $('vOld').textContent = 'بالسوري القديم: ' + fmt(r.syp * 100, 0);
-  $('vTry').textContent = fmt(r.tryv);
-  $('vUsd').textContent = fmt(r.usdv);
-  $('vEur').textContent = fmt(r.eurv);
-
   const {usdSyp, usdTry, usdEur} = rates();
+
+  if (cur === 'SYP') {
+    $('heroLabel').textContent = 'بالليرة التركية';
+    $('vSyp').textContent = fmt(r.tryv);
+    $('vOld').textContent = 'بالسوري القديم: ' + fmt(r.syp * 100, 0);
+    mini(1, 'دولار', r.usdv);
+    mini(2, 'يورو', r.eurv);
+  } else {
+    $('heroLabel').textContent = 'بالليرة السورية الجديدة';
+    $('vSyp').textContent = fmt(r.syp);
+    $('vOld').textContent = 'بالسوري القديم: ' + fmt(r.syp * 100, 0);
+    if (cur === 'TRY') { mini(1, 'دولار', r.usdv); mini(2, 'يورو', r.eurv); }
+    else if (cur === 'USD') { mini(1, 'ليرة تركي', r.tryv); mini(2, 'يورو', r.eurv); }
+    else { mini(1, 'ليرة تركي', r.tryv); mini(2, 'دولار', r.usdv); }
+  }
+
   const rows = [1, 5, 10, 25, 50, 100, 200, 500, 1000];
   $('tbody').innerHTML = rows.map(n => {
     const s1 = usdTry ? n * usdSyp / usdTry : 0;
@@ -175,7 +190,9 @@ function render() {
   }).join('');
 
   if (R && R.gold21Buy) {
-    $('gold').innerHTML = `عيار ٢١:&nbsp; ${fmt(R.gold21Buy,0)} شراء · ${fmt(R.gold21Sell,0)} مبيع<br>عيار ٢٤:&nbsp; ${fmt(R.gold24Buy,0)} شراء · ${fmt(R.gold24Sell,0)} مبيع`;
+    const rr = usdSyp > 0 ? usdSyp : 1;
+    const g = (b, s2) => `${fmt(b,0)}–${fmt(s2,0)} ل.س · نحو ${fmt(b/rr)}–${fmt(s2/rr)} دولار`;
+    $('gold').innerHTML = `عيار ٢١:&nbsp; ${g(R.gold21Buy, R.gold21Sell)}<br>عيار ٢٤:&nbsp; ${g(R.gold24Buy, R.gold24Sell)}`;
     $('goldAt').textContent = R.goldAt ? 'آخر تحديث ' + when(R.goldAt) : '';
   } else {
     $('gold').textContent = 'ما في سعر ذهب محفوظ';
@@ -186,6 +203,11 @@ function render() {
   $('src').innerHTML = R ? `المصدر: ${R.source}<br>سعر السوق · آخر تحديث ${when(R.at)}` : 'ما في سعر بعد';
 }
 
+function mini(i, label, value) {
+  $('m' + i + 'l').textContent = label;
+  $('m' + i + 'v').textContent = fmt(value);
+}
+
 function when(iso) {
   if (!iso) return '';
   const d = new Date(iso);
@@ -194,6 +216,11 @@ function when(iso) {
 }
 
 function setStatus(t) { $('status').textContent = t; }
+function showBanner(t) {
+  const el = $('banner');
+  if (!t) { el.style.display = 'none'; return; }
+  el.textContent = t; el.style.display = 'block';
+}
 
 function parseSyriato(j) {
   const m = j && j.market;
@@ -228,32 +255,30 @@ function keepGold(j) {
 }
 
 async function load(force) {
-  setStatus('عم يحدّث...');
   let best = null;
-  // 1) published snapshot committed to the repo (sp-today.com market rates)
   try {
     const res = await fetch('rates.json?t=' + Date.now(), {cache: 'no-store'});
-    if (res.ok) {
-      const j = await res.json();
-      if (j.usdSyp) best = j;
-    }
+    if (res.ok) { const j = await res.json(); if (j.usdSyp) best = j; }
   } catch (e) {}
-  // 2) live published API (CORS enabled), used when it is newer than the snapshot
   try {
     const res = await fetch('https://syriato.com/api/v1/latest-rates', {cache: 'no-store'});
     if (res.ok) {
-      const s = parseSyriato(await res.json());
-      if (s && s.usdSyp && (!best || new Date(s.at) > new Date(best.at))) best = s;
+      const s2 = parseSyriato(await res.json());
+      if (s2 && s2.usdSyp && (!best || new Date(s2.at) > new Date(best.at))) best = s2;
     }
   } catch (e) {}
   if (best) {
     R = keepGold(best);
-    localStorage.setItem(LS, JSON.stringify(R));
+    try { localStorage.setItem(LS, JSON.stringify(R)); } catch (e) {}
+    showBanner('');
     setStatus('آخر تحديث ' + when(R.at));
   } else {
-    const cached = localStorage.getItem(LS);
-    if (cached) { try { R = JSON.parse(cached); } catch (_) {} }
-    setStatus(R ? 'بدون إنترنت — آخر سعر محفوظ: ' + when(R.at) : 'ما في سعر محفوظ');
+    let cached = null;
+    try { cached = localStorage.getItem(LS); } catch (e) {}
+    if (cached) { try { R = JSON.parse(cached); } catch (e) {} }
+    if (!R) R = FALLBACK;
+    showBanner('ما في اتصال — عم نعرض آخر سعر محفوظ (' + when(R.at) + ')');
+    setStatus('آخر سعر محفوظ: ' + when(R.at));
     if (force) toast('ما قدر يجيب سعر جديد — عم يعرض آخر سعر محفوظ');
   }
   render();
@@ -273,6 +298,20 @@ $('pills').addEventListener('click', e => {
   render();
 });
 $('refresh').addEventListener('click', () => load(true));
+$('swapBtn').addEventListener('click', () => {
+  const a = num($('amount').value);
+  const r = convert(a);
+  if (cur === 'SYP') { cur = 'TRY'; setAmount(r.tryv); }
+  else { cur = 'SYP'; setAmount(r.syp); }
+  localStorage.setItem(LSC, cur);
+  localStorage.setItem(LSA, $('amount').value);
+  document.querySelectorAll('.pill').forEach(p => p.classList.toggle('on', p.dataset.cur === cur));
+  render();
+});
+function setAmount(v) {
+  const t = new Intl.NumberFormat('en-US', {maximumFractionDigits: 2, useGrouping: false}).format(v);
+  $('amount').value = t;
+}
 $('editBtn').addEventListener('click', () => $('panel').classList.toggle('open'));
 $('saveBtn').addEventListener('click', () => {
   const {usdSyp, usdTry, usdEur} = rates();
@@ -306,12 +345,22 @@ function fillManual() {
   const savedAmount = localStorage.getItem(LSA);
   $('amount').value = savedAmount !== null ? savedAmount : '100';
   document.querySelectorAll('.pill').forEach(p => p.classList.toggle('on', p.dataset.cur === cur));
-  if (R) setStatus('آخر تحديث ' + when(R.at));
+  setStatus('آخر سعر محفوظ: ' + when(R.at));
   render();
   fillManual();
   load(false);
   setInterval(() => load(false), 15 * 60 * 1000);
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) {
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (reloaded) return; reloaded = true; location.reload();
+    });
+    navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(reg => {
+      reg.update().catch(() => {});
+      setInterval(() => reg.update().catch(() => {}), 30 * 60 * 1000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+    }).catch(() => {});
+  }
 })();
 </script>
 </body>
