@@ -29,7 +29,7 @@ body{font-family:'Noto Sans Arabic',-apple-system,BlinkMacSystemFont,'Segoe UI',
 input.amount{width:100%;border:0;outline:0;background:transparent;font:inherit;font-size:40px;font-weight:700;text-align:center;color:var(--text);padding:8px 0;font-variant-numeric:tabular-nums}
 input.amount::placeholder{color:#C3CCD9}
 .pills{display:flex;gap:6px;margin-top:8px}
-.pill{flex:1;border:0;font:inherit;font-size:15px;font-weight:700;padding:12px 0;border-radius:14px;background:#EDF1F6;color:#334155;cursor:pointer}
+.pill{flex:1;border:0;font:inherit;font-size:13.5px;white-space:nowrap;font-weight:700;padding:12px 0;border-radius:14px;background:#EDF1F6;color:#334155;cursor:pointer}
 .pill.on{background:var(--teal);color:#fff}
 .swap{width:100%;border:0;font:inherit;font-size:16px;font-weight:700;color:var(--teal);background:rgba(15,118,110,.1);border-radius:14px;padding:13px 0;margin-bottom:12px;cursor:pointer}
 .hero{background:linear-gradient(135deg,#12857B,var(--dark));border-radius:20px;padding:16px 18px;color:#fff;margin-bottom:12px;box-shadow:0 6px 18px rgba(11,95,88,.2)}
@@ -78,10 +78,10 @@ tbody tr:nth-child(even){background:#F7F9FC}
     <div class="lbl">المبلغ</div>
     <input class="amount" id="amount" inputmode="decimal" placeholder="0" autocomplete="off">
     <div class="pills" id="pills">
-      <button class="pill on" data-cur="TRY">تركي</button>
-      <button class="pill" data-cur="USD">دولار</button>
-      <button class="pill" data-cur="EUR">يورو</button>
-      <button class="pill" data-cur="SYP">سوري</button>
+      <button class="pill on" data-cur="TRY">تركي ₺</button>
+      <button class="pill" data-cur="USD">دولار $</button>
+      <button class="pill" data-cur="EUR">يورو €</button>
+      <button class="pill" data-cur="SYP">سوري ل.س</button>
     </div>
   </div>
 
@@ -107,7 +107,7 @@ tbody tr:nth-child(even){background:#F7F9FC}
     <div style="font-size:15px;font-weight:700">المبالغ الشائعة</div>
     <div class="lbl">بالليرة السورية الجديدة</div>
     <table>
-      <thead><tr><th>المبلغ</th><th>تركي</th><th>دولار</th><th>يورو</th></tr></thead>
+      <thead><tr><th>المبلغ</th><th>تركي ₺</th><th>دولار $</th><th>يورو €</th></tr></thead>
       <tbody id="tbody"></tbody>
     </table>
   </div>
@@ -167,18 +167,18 @@ function render() {
   const {usdSyp, usdTry, usdEur} = rates();
 
   if (cur === 'SYP') {
-    $('heroLabel').textContent = 'بالليرة التركية';
+    $('heroLabel').textContent = 'بالليرة التركية ₺';
     $('vSyp').textContent = fmt(r.tryv);
     $('vOld').textContent = 'بالسوري القديم: ' + fmt(r.syp * 100, 0);
     mini(1, 'دولار', r.usdv);
     mini(2, 'يورو', r.eurv);
   } else {
-    $('heroLabel').textContent = 'بالليرة السورية الجديدة';
+    $('heroLabel').textContent = 'بالليرة السورية الجديدة (ل.س)';
     $('vSyp').textContent = fmt(r.syp);
     $('vOld').textContent = 'بالسوري القديم: ' + fmt(r.syp * 100, 0);
-    if (cur === 'TRY') { mini(1, 'دولار', r.usdv); mini(2, 'يورو', r.eurv); }
-    else if (cur === 'USD') { mini(1, 'ليرة تركي', r.tryv); mini(2, 'يورو', r.eurv); }
-    else { mini(1, 'ليرة تركي', r.tryv); mini(2, 'دولار', r.usdv); }
+    if (cur === 'TRY') { mini(1, 'دولار $', r.usdv); mini(2, 'يورو €', r.eurv); }
+    else if (cur === 'USD') { mini(1, 'ليرة تركي ₺', r.tryv); mini(2, 'يورو €', r.eurv); }
+    else { mini(1, 'ليرة تركي ₺', r.tryv); mini(2, 'دولار $', r.usdv); }
   }
 
   const rows = [1, 5, 10, 25, 50, 100, 200, 500, 1000];
