@@ -1,4 +1,4 @@
-const CACHE = 'ams-shell-v3';
+const CACHE = 'ams-shell-v4';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './rates.json'];
 
 self.addEventListener('install', e => {

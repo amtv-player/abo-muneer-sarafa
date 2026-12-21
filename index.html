@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>أبو منير للصرافة</title>
 <meta name="theme-color" content="#0F766E">
+<meta name="application-name" content="أبو منير للصرافة">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -254,14 +255,21 @@ function keepGold(j) {
   return j;
 }
 
+function tf(url, ms) {   // fetch with a timeout so a dead network can't hang the app
+  ms = ms || 8000;
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), ms);
+  return fetch(url, {cache: 'no-store', signal: c.signal}).finally(() => clearTimeout(t));
+}
+
 async function load(force) {
   let best = null;
   try {
-    const res = await fetch('rates.json?t=' + Date.now(), {cache: 'no-store'});
+    const res = await tf('rates.json?t=' + Date.now());
     if (res.ok) { const j = await res.json(); if (j.usdSyp) best = j; }
   } catch (e) {}
   try {
-    const res = await fetch('https://syriato.com/api/v1/latest-rates', {cache: 'no-store'});
+    const res = await tf('https://syriato.com/api/v1/latest-rates');
     if (res.ok) {
       const s2 = parseSyriato(await res.json());
       if (s2 && s2.usdSyp && (!best || new Date(s2.at) > new Date(best.at))) best = s2;
