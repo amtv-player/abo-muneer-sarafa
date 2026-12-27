@@ -1,1 +1,6 @@
-{"versionCode": 3, "versionName": "1.2", "apk": "https://github.com/amtv-player/abo-muneer-sarafa/releases/latest/download/muneer-currency.apk"}
+{
+  "app": 10,
+  "apkVersionCode": 7,
+  "apkUrl": "https://abumuneer.surge.sh/muneer-currency.apk",
+  "note": "أبو منير للصرافة"
+}
