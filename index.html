@@ -126,6 +126,7 @@ tbody tr:nth-child(even){background:#F7F9FC}
   </div>
 
   <div class="src" id="src"></div>
+  <div class="src" id="hnote" style="display:none;margin-top:6px"></div>
   <div class="src" id="count" style="display:none;margin-top:6px"></div>
 </div>
 <div class="toast" id="toast"></div>
@@ -280,6 +281,77 @@ const SOURCES = [
   {id:'syriato', url:'https://syriato.com/api/v1/latest-rates', parse: parseSyriato}
 ];
 
+// الحفار (alhafar-sy.com) publishes HTML only, with no CORS header, so a page cannot read it
+// directly. We try a CORS proxy first; if it is down we use our own server-side snapshot
+// (alhafar.json, refreshed periodically) and say so.
+const HAFAR_PROXIES = [
+  'https://api.allorigins.win/raw?url=https%3A%2F%2Falhafar-sy.com%2F',
+  'https://api.codetabs.com/v1/proxy?quest=https://alhafar-sy.com/'
+];
+
+function parseHafarHtml(html) {
+  const t = html.replace(/<script[\s\S]*?<\/script>/gi, ' ')
+                .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+                .replace(/<[^>]+>/g, '|')
+                .replace(/\|+/g, '|');
+  const blk = (label) => {
+    const i = t.indexOf(label);
+    if (i < 0) return null;
+    const seg = t.slice(i + label.length, i + label.length + 260);
+    const n = seg.match(/\d+\.\d{3}/g);
+    if (!n || !n.length) return null;
+    return [parseFloat(n[0]), parseFloat(n[1] !== undefined ? n[1] : n[0])];
+  };
+  const usd = blk('دولار أمريكي - ليرة سورية');
+  if (!usd) return null;
+  const trys = blk('ليرة تركية - ليرة سورية');
+  const usdt = blk('دولار أمريكي - ليرة تركية');
+  const eurusd = blk('اليورو - دولار أمريكي');
+  const gold = blk('ذهب عيار 21 - دولار أمريكي');
+  const m = t.match(/آخر تحديث[:|\s]*([0-9T:\-\.]+Z)/);
+  return {
+    usdSyp: (usd[0] + usd[1]) / 2,
+    usdBuy: usd[0], usdSell: usd[1],
+    usdTry: usdt ? (usdt[0] + usdt[1]) / 2 : (trys ? ((usd[0] + usd[1]) / 2) / ((trys[0] + trys[1]) / 2) : 0),
+    usdEur: eurusd ? 1 / ((eurusd[0] + eurusd[1]) / 2) : 0,
+    gold21Usd: gold ? (gold[0] + gold[1]) / 2 : null,
+    at: m ? m[1] : new Date().toISOString(),
+    source: 'الحفار'
+  };
+}
+
+function normalizeHafarJson(j) {
+  if (!j || !(j.usdSyp > 0)) return null;
+  return {
+    usdSyp: j.usdSyp, usdBuy: j.usdSypBuy, usdSell: j.usdSypSell,
+    usdTry: j.usdTry || 0, usdEur: j.usdEur || 0,
+    gold21Usd: j.gold21UsdBuy && j.gold21UsdSell ? (j.gold21UsdBuy + j.gold21UsdSell) / 2 : null,
+    at: j.at || j.fetched, source: 'الحفار'
+  };
+}
+
+async function loadHafar() {
+  const jobs = HAFAR_PROXIES.map(async u => {
+    try {
+      const r = await tf(u, 2500);
+      if (!r.ok) return null;
+      return parseHafarHtml(await r.text());
+    } catch (e) { return null; }
+  });
+  jobs.push((async () => {
+    try {
+      const r = await tf('alhafar.json?t=' + Date.now(), 4000);
+      if (!r.ok) return null;
+      const j = normalizeHafarJson(await r.json());
+      if (j) j.snapshot = true;
+      return j;
+    } catch (e) { return null; }
+  })());
+  const done = await Promise.all(jobs);
+  const live = done.find(x => x && !x.snapshot);
+  return live || done.find(Boolean) || null;
+}
+
 function median(a) {
   const v = a.filter(x => x > 0).sort((x, y) => x - y);
   if (!v.length) return 0;
@@ -305,6 +377,10 @@ async function load(force) {
   }));
   const live = results.filter(Boolean);
   got.push(...live);
+
+  let hafar = null;
+  try { hafar = await loadHafar(); } catch (e) { hafar = null; }
+  if (hafar) got.push(hafar);
 
   let merged = null;
   if (got.length) {
@@ -337,6 +413,12 @@ async function load(force) {
   if (merged && merged.usdSyp) {
     R = keepGold(merged);
     try { localStorage.setItem(LS, JSON.stringify(R)); } catch (e) {}
+    const hEl = $('hnote');
+    if (hEl) {
+      if (!hafar) { hEl.textContent = 'الحفار مو متاح مؤقتاً — عم نعرض سعر باقي المصادر'; hEl.style.display = 'block'; }
+      else if (hafar.snapshot) { hEl.textContent = 'الحفار: آخر لقطة محفوظة (' + when(hafar.at) + ')'; hEl.style.display = 'block'; }
+      else { hEl.textContent = 'الحفار: مباشر'; hEl.style.display = 'block'; }
+    }
     showBanner(merged.spread >= 4
       ? 'المصادر مختلفة شوي (فرق ' + merged.spread + '٪) — معروض الوسيط بينها'
       : '');
