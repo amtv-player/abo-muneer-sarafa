@@ -126,6 +126,7 @@ tbody tr:nth-child(even){background:#F7F9FC}
   </div>
 
   <div class="src" id="src"></div>
+  <div class="src" id="count" style="display:none;margin-top:6px"></div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -262,24 +263,84 @@ function tf(url, ms) {   // fetch with a timeout so a dead network can't hang th
   return fetch(url, {cache: 'no-store', signal: c.signal}).finally(() => clearTimeout(t));
 }
 
+const SOURCES = [
+  {id:'banksyria', url:'https://banksyria.com/api/rates', parse: j => {
+     const v = (j && (j.streetMedian || (j.official && j.official.value))) || 0;
+     if (!(v > 0)) return null;
+     return {usdSyp: v, at: j.generatedAt, source:'banksyria.com', source_url:'https://banksyria.com/'};
+  }},
+  {id:'liranews', url:'https://liranews.info/api/public/v1/price/usdsypd,usdtry,eursyp', parse: j => {
+     const u = j && j.usdsypd; if (!u || !(u.value > 0)) return null;
+     const usdSyp = u.value, t = j.usdtry, e = j.eursyp;
+     return {usdSyp, usdBuy:u.buy, usdSell:u.sell,
+             usdTry: t && t.value > 0 ? usdSyp / t.value : 0,
+             usdEur: e && e.value > 0 ? usdSyp / e.value : 0,
+             at: u.price_updated_at, source:'liranews.info', source_url:'https://liranews.info/'};
+  }},
+  {id:'syriato', url:'https://syriato.com/api/v1/latest-rates', parse: parseSyriato}
+];
+
+function median(a) {
+  const v = a.filter(x => x > 0).sort((x, y) => x - y);
+  if (!v.length) return 0;
+  const m = Math.floor(v.length / 2);
+  return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
+}
+
 async function load(force) {
-  let best = null;
+  const got = [];
+  // 1) our own last published snapshot (same origin, works offline-first)
   try {
     const res = await tf('rates.json?t=' + Date.now());
-    if (res.ok) { const j = await res.json(); if (j.usdSyp) best = j; }
+    if (res.ok) { const j = await res.json(); if (j.usdSyp) got.push(j); }
   } catch (e) {}
-  try {
-    const res = await tf('https://syriato.com/api/v1/latest-rates');
-    if (res.ok) {
-      const s2 = parseSyriato(await res.json());
-      if (s2 && s2.usdSyp && (!best || new Date(s2.at) > new Date(best.at))) best = s2;
-    }
-  } catch (e) {}
-  if (best) {
-    R = keepGold(best);
+  // 2) every live source, in parallel, each with its own timeout
+  const results = await Promise.all(SOURCES.map(async s => {
+    try {
+      const r = await tf(s.url, 7000);
+      if (!r.ok) return null;
+      const j = s.parse(await r.json());
+      return j && j.usdSyp ? j : null;
+    } catch (e) { return null; }
+  }));
+  const live = results.filter(Boolean);
+  got.push(...live);
+
+  let merged = null;
+  if (got.length) {
+    const usd = median(got.map(g => g.usdSyp));
+    const tr = median(got.map(g => g.usdTry));
+    const eu = median(got.map(g => g.usdEur));
+    const dates = got.map(g => g.at).filter(Boolean).sort();
+    const newest = dates.length ? dates[dates.length - 1] : new Date().toISOString();
+    const names = got.map(g => (g.source || '').replace(/\.com$/, '')).filter(Boolean);
+    const spread = usd > 0 ? (Math.max(...got.map(g => g.usdSyp)) - Math.min(...got.map(g => g.usdSyp))) / usd * 100 : 0;
+    merged = {
+      source: names.join(' · ') + ' ',
+      sources: got.length,
+      spread: Math.round(spread * 10) / 10,
+      source_url: 'https://banksyria.com/',
+      kind: 'market',
+      at: newest,
+      usdSyp: usd,
+      usdTry: tr || (got.find(g => g.usdTry) || {}).usdTry || 0,
+      usdEur: eu || (got.find(g => g.usdEur) || {}).usdEur || 0,
+      usdBuy: (got.find(g => g.usdBuy) || {}).usdBuy || 0,
+      usdSell: (got.find(g => g.usdSell) || {}).usdSell || 0
+    };
+  }
+
+  if (!merged && !window.__amsRetry) {
+    window.__amsRetry = 1;
+    setTimeout(() => load(force), 1500);
+  }
+  if (merged && merged.usdSyp) {
+    R = keepGold(merged);
     try { localStorage.setItem(LS, JSON.stringify(R)); } catch (e) {}
-    showBanner('');
-    setStatus('آخر تحديث ' + when(R.at));
+    showBanner(merged.spread >= 4
+      ? 'المصادر مختلفة شوي (فرق ' + merged.spread + '٪) — معروض الوسيط بينها'
+      : '');
+    setStatus(R.sources + ' مصادر · آخر تحديث ' + when(R.at));
   } else {
     let cached = null;
     try { cached = localStorage.getItem(LS); } catch (e) {}
@@ -290,6 +351,32 @@ async function load(force) {
     if (force) toast('ما قدر يجيب سعر جديد — عم يعرض آخر سعر محفوظ');
   }
   render();
+  countOpen();
+}
+
+function nfmt(n) { return (n || 0).toLocaleString('ar-EG'); }
+
+async function countOpen() {
+  try {
+    const r = await tf('https://abacus.jasoncameron.dev/hit/abumuneer-sarafa/opens', 6000);
+    if (!r.ok) return;
+    const j = await r.json();
+    let devices = null;
+    try {
+      if (!localStorage.getItem('ams-dev')) {
+        const r2 = await tf('https://abacus.jasoncameron.dev/hit/abumuneer-sarafa/devices', 6000);
+        if (r2.ok) { const j2 = await r2.json(); devices = j2.value; localStorage.setItem('ams-dev', '1'); }
+      } else {
+        const r3 = await tf('https://abacus.jasoncameron.dev/get/abumuneer-sarafa/devices', 6000);
+        if (r3.ok) { const j3 = await r3.json(); devices = j3.value; }
+      }
+    } catch (e) {}
+    const el = $('count');
+    if (el && j && j.value) {
+      el.textContent = 'التطبيق انفتح ' + nfmt(j.value) + ' مرة' + (devices ? ' · على ' + nfmt(devices) + ' جهاز' : '');
+      el.style.display = 'block';
+    }
+  } catch (e) {}
 }
 
 function toast(t) {
