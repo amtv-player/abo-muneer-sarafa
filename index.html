@@ -386,7 +386,11 @@ async function load(force) {
 
   let hafar = null;
   try { hafar = await loadHafar(); } catch (e) { hafar = null; }
-  if (hafar) got.push(hafar);
+  if (hafar) {
+    const ageH = hafar.at ? (Date.now() - new Date(hafar.at).getTime()) / 36e5 : 999;
+    if (ageH > HAFAR_MAX_AGE_H) { hafar.stale = true; }
+    if (!hafar.stale) got.push(hafar);
+  }
 
   let merged = null;
   if (got.length) {
@@ -422,6 +426,7 @@ async function load(force) {
     const hEl = $('hnote');
     if (hEl) {
       if (!hafar) { hEl.textContent = 'الحفار مو متاح مؤقتاً — عم نعرض سعر باقي المصادر'; hEl.style.display = 'block'; }
+      else if (hafar.stale) { hEl.textContent = 'الحفار: آخر لقطة قديمة (' + when(hafar.at) + ') — ما دخلت بالحساب'; hEl.style.display = 'block'; }
       else if (hafar.snapshot) { hEl.textContent = 'الحفار: آخر لقطة محفوظة (' + when(hafar.at) + ')'; hEl.style.display = 'block'; }
       else { hEl.textContent = 'الحفار: مباشر'; hEl.style.display = 'block'; }
     }
@@ -468,8 +473,9 @@ async function countOpen() {
   } catch (e) {}
 }
 
-const APP_BUILD = 10;                              // bump with every published build
+const APP_BUILD = 11;                              // bump with every published build
 const APK_FALLBACK = 'https://abumuneer.surge.sh/muneer-currency.apk';
+const HAFAR_MAX_AGE_H = 12;   // a snapshot older than this is shown but kept out of the median
 
 function showUpd(info) {
   const el = $('upd');
