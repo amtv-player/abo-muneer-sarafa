@@ -139,7 +139,7 @@ tbody tr:nth-child(even){background:#F7F9FC}
 
 <script>
 const LS = 'ams-rates-v1', LSM = 'ams-manual-v1', LSC = 'ams-cur', LSA = 'ams-amount';
-const FALLBACK = {"source": "الليرة اليوم (sp-today.com)", "source_url": "https://sp-today.com/", "kind": "market", "fetched": "2026-12-20T23:43:00+00:00", "usdBuy": 148.5, "usdSell": 150.0, "at": "2026-12-21T00:11:34+03:00", "eurBuy": 161.5, "eurSell": 164.5, "tryBuy": 2.91, "trySell": 2.96, "usdSyp": 149.25, "usdTry": 50.8518, "usdEur": 0.9156, "gold24Buy": 17600, "gold24Sell": 17900, "gold21Buy": 15300, "gold21Sell": 15600, "goldAt": "2026-12-21T00:12:19+03:00"};   // bundled snapshot: the page still works with no network
+const FALLBACK = {"source": "الليرة اليوم (sp-today.com)", "source_url": "https://sp-today.com/", "kind": "market", "fetched": "2026-12-30T00:22:47+00:00", "usdBuy": 142.0, "usdSell": 143.0, "at": "2026-12-30T00:11:44+03:00", "eurBuy": 150.9, "eurSell": 153.2, "tryBuy": 2.73, "trySell": 2.77, "usdSyp": 142.5, "usdTry": 51.8182, "usdEur": 0.9372, "gold24Buy": 16700, "gold24Sell": 17000, "gold21Buy": 14450, "gold21Sell": 14750, "goldAt": "2026-12-30T00:12:30+03:00"};   // bundled snapshot: the page still works with no network
 let R = FALLBACK;       // last published snapshot
 let manual = {};        // {syp,try,eur} user overrides
 let cur = localStorage.getItem(LSC) || 'TRY';
@@ -202,14 +202,14 @@ function render() {
     const rr = usdSyp > 0 ? usdSyp : 1;
     const g = (b, s2) => `${fmt(b,0)}–${fmt(s2,0)} ل.س · نحو ${fmt(b/rr)}–${fmt(s2/rr)} دولار`;
     $('gold').innerHTML = `عيار ٢١:&nbsp; ${g(R.gold21Buy, R.gold21Sell)}<br>عيار ٢٤:&nbsp; ${g(R.gold24Buy, R.gold24Sell)}`;
-    $('goldAt').textContent = R.goldAt ? 'آخر تحديث ' + when(R.goldAt) : '';
+    $('goldAt').textContent = R.goldAt ? 'آخر تحديث ' + when(R.goldAt) + ' · ' + ageText(R.goldAt) : '';
   } else {
     $('gold').textContent = 'ما في سعر ذهب محفوظ';
   }
 
   const hasManual = !!(manual.syp || manual.try || manual.eur);
   $('manual').textContent = hasManual ? 'فيه سعر معدّل بإيدك — التحديث التلقائي ما بيغيّره' : '';
-  $('src').innerHTML = R ? `المصدر: ${R.source}<br>سعر السوق · آخر تحديث ${when(R.at)}` : 'ما في سعر بعد';
+  $('src').innerHTML = R ? `المصدر: ${R.source}<br>سعر السوق · آخر تحديث ${when(R.at)} · ${ageText(R.at)}` : 'ما في سعر بعد';
 }
 
 function mini(i, label, value) {
@@ -222,6 +222,22 @@ function when(iso) {
   const d = new Date(iso);
   if (isNaN(d)) return '';
   return d.toLocaleString('ar-SY', {day:'numeric', month:'numeric', hour:'numeric', minute:'2-digit', timeZone:'Asia/Damascus'});
+}
+
+function ageText(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d)) return '';
+  const h = (Date.now() - d.getTime()) / 36e5;
+  if (!(h > 0)) return 'الآن';
+  if (h < 1) { const mi = Math.max(1, Math.round(h * 60)); return mi === 1 ? 'قبل دقيقة' : (mi === 2 ? 'قبل دقيقتين' : 'قبل ' + mi + ' دقيقة'); }
+  const hr = Math.round(h);
+  if (hr === 1) return 'قبل ساعة';
+  if (hr === 2) return 'قبل ساعتين';
+  if (hr <= 10) return 'قبل ' + hr + ' ساعات';
+  if (hr < 24) return 'قبل ' + hr + ' ساعة';
+  const dy = Math.round(hr / 24);
+  return dy === 1 ? 'قبل يوم' : (dy === 2 ? 'قبل يومين' : 'قبل ' + dy + ' أيام');
 }
 
 function setStatus(t) { $('status').textContent = t; }
@@ -414,6 +430,12 @@ async function load(force) {
       usdBuy: (got.find(g => g.usdBuy) || {}).usdBuy || 0,
       usdSell: (got.find(g => g.usdSell) || {}).usdSell || 0
     };
+    const goldSrc = got.find(g => g.gold21Buy);
+    if (goldSrc) {
+      merged.gold21Buy = goldSrc.gold21Buy; merged.gold21Sell = goldSrc.gold21Sell;
+      merged.gold24Buy = goldSrc.gold24Buy; merged.gold24Sell = goldSrc.gold24Sell;
+      merged.goldAt = goldSrc.goldAt || goldSrc.at;
+    }
   }
 
   if (!merged && !window.__amsRetry) {
@@ -426,14 +448,14 @@ async function load(force) {
     const hEl = $('hnote');
     if (hEl) {
       if (!hafar) { hEl.textContent = 'الحفار مو متاح مؤقتاً — عم نعرض سعر باقي المصادر'; hEl.style.display = 'block'; }
-      else if (hafar.stale) { hEl.textContent = 'الحفار: آخر لقطة قديمة (' + when(hafar.at) + ') — ما دخلت بالحساب'; hEl.style.display = 'block'; }
-      else if (hafar.snapshot) { hEl.textContent = 'الحفار: آخر لقطة محفوظة (' + when(hafar.at) + ')'; hEl.style.display = 'block'; }
-      else { hEl.textContent = 'الحفار: مباشر'; hEl.style.display = 'block'; }
+      else if (hafar.stale) { hEl.textContent = 'الحفار: آخر لقطة عمرها ' + ageText(hafar.at) + ' — ما دخلت بالحساب (أقدم من 18 ساعة)'; hEl.style.display = 'block'; }
+      else if (hafar.snapshot) { hEl.textContent = 'الحفار: داخل بالحساب · آخر تحديث ' + ageText(hafar.at); hEl.style.display = 'block'; }
+      else { hEl.textContent = 'الحفار: مباشر · آخر تحديث ' + ageText(hafar.at); hEl.style.display = 'block'; }
     }
     showBanner(merged.spread >= 4
       ? 'المصادر مختلفة شوي (فرق ' + merged.spread + '٪) — معروض الوسيط بينها'
       : '');
-    setStatus(R.sources + ' مصادر · آخر تحديث ' + when(R.at));
+    setStatus('آخر تحديث ' + ageText(R.at) + ' · ' + R.sources + ' مصادر');
   } else {
     let cached = null;
     try { cached = localStorage.getItem(LS); } catch (e) {}
@@ -473,9 +495,9 @@ async function countOpen() {
   } catch (e) {}
 }
 
-const APP_BUILD = 11;                              // bump with every published build
+const APP_BUILD = 12;                              // bump with every published build
 const APK_FALLBACK = 'https://abumuneer.surge.sh/muneer-currency.apk';
-const HAFAR_MAX_AGE_H = 12;   // a snapshot older than this is shown but kept out of the median
+const HAFAR_MAX_AGE_H = 18;   // a snapshot older than this is shown but kept out of the median
 
 function showUpd(info) {
   const el = $('upd');
