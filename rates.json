@@ -2,10 +2,10 @@
  "source": "الليرة اليوم (sp-today.com)",
  "source_url": "https://sp-today.com/",
  "kind": "market",
- "fetched": "2026-12-30T12:30:19+00:00",
+ "fetched": "2026-12-31T00:07:33+00:00",
  "usdBuy": 142.0,
  "usdSell": 142.75,
- "at": "2026-12-30T13:29:58+03:00",
+ "at": "2026-12-31T00:11:42+03:00",
  "eurBuy": 150.9,
  "eurSell": 152.9,
  "tryBuy": 2.73,
@@ -13,9 +13,9 @@
  "usdSyp": 142.375,
  "usdTry": 51.7727,
  "usdEur": 0.9373,
- "gold24Buy": 16500,
- "gold24Sell": 16800,
- "gold21Buy": 14300,
- "gold21Sell": 14600,
- "goldAt": "2026-12-30T10:24:03+03:00"
+ "gold24Buy": 16400,
+ "gold24Sell": 16700,
+ "gold21Buy": 14200,
+ "gold21Sell": 14500,
+ "goldAt": "2026-12-31T00:12:28+03:00"
 }
