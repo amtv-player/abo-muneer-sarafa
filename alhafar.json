@@ -1,12 +1,12 @@
 {
  "source": "الحفار (alhafar-sy.com)",
  "source_url": "https://alhafar-sy.com/",
- "at": "2027-01-02T14:04:14.000000Z",
+ "at": "2027-01-02T14:15:41.000000Z",
  "usdSypBuy": 141.0,
  "usdSypSell": 143.0,
  "usdSyp": 142.0,
- "trySypBuy": 2.65,
- "trySypSell": 2.77,
+ "trySypBuy": 2.68,
+ "trySypSell": 2.75,
  "usdTryBuy": 52.0,
  "usdTrySell": 52.5,
  "usdTry": 52.25,
@@ -15,5 +15,5 @@
  "gold21UsdSell": 102.5,
  "gold24UsdBuy": null,
  "gold24UsdSell": null,
- "fetched": "2027-01-02T14:13:25.287508+00:00"
+ "fetched": "2027-01-02T15:14:02.681589+00:00"
 }
